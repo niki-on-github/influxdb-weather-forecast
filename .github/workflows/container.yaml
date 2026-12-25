@@ -6,6 +6,12 @@ on:
   push:
     tags:
     - "v*.*.*"
+    # dependency updates republish the current release under the same tags
+    branches:
+    - main
+    paths:
+    - Dockerfile
+    - requirements.txt
 
 env:
   REGISTRY_IMAGE: ghcr.io/${{ github.repository }}
@@ -17,6 +23,8 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
 
     - name: Prepare
       id: prep
@@ -24,6 +32,8 @@ jobs:
         VERSION=dev
         if [[ $GITHUB_REF == refs/tags/v* ]]; then
           VERSION=${GITHUB_REF#refs/tags/}
+        elif [[ $GITHUB_EVENT_NAME == push ]]; then
+          VERSION=$(git describe --tags --abbrev=0 --match 'v*.*.*')
         fi
         # v1.0.0
         TAGS="${REGISTRY_IMAGE}:${VERSION}"
